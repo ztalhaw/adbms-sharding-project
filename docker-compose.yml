@@ -1,0 +1,49 @@
+services:
+
+  configsvr:
+    image: mongo:8.0
+    container_name: configsvr
+    command: ["mongod", "--configsvr", "--replSet", "configReplSet", "--port", "27017", "--bind_ip_all"]
+    ports:
+      - "27019:27017"
+    volumes:
+      - config_data:/data/configdb
+
+  shard-na:
+    image: mongo:8.0
+    container_name: shard-na
+    command: ["mongod", "--shardsvr", "--replSet", "naReplSet", "--port", "27017", "--bind_ip_all"]
+    volumes:
+      - na_data:/data/db
+
+  shard-eu:
+    image: mongo:8.0
+    container_name: shard-eu
+    command: ["mongod", "--shardsvr", "--replSet", "euReplSet", "--port", "27017", "--bind_ip_all"]
+    volumes:
+      - eu_data:/data/db
+
+  shard-apac:
+    image: mongo:8.0
+    container_name: shard-apac
+    command: ["mongod", "--shardsvr", "--replSet", "apacReplSet", "--port", "27017", "--bind_ip_all"]
+    volumes:
+      - apac_data:/data/db
+
+  mongos:
+    image: mongo:8.0
+    container_name: mongos
+    command: ["mongos", "--configdb", "configReplSet/configsvr:27017", "--bind_ip_all", "--port", "27017"]
+    ports:
+      - "27017:27017"
+    depends_on:
+      - configsvr
+      - shard-na
+      - shard-eu
+      - shard-apac
+
+volumes:
+  config_data:
+  na_data:
+  eu_data:
+  apac_data:
